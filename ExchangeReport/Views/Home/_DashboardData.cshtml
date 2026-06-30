@@ -1,0 +1,295 @@
+@using ExchangeReport.Models
+@using ExchangeReport.Models.ViewModels
+@model DashboardViewModel
+
+@{
+    var totalAlerts  = Model.CriticalMailboxCount + Model.WarningMailboxCount;
+    var alertClass   = Model.CriticalMailboxCount > 0 ? "er-tv-kpi--red"
+                     : Model.WarningMailboxCount  > 0 ? "er-tv-kpi--orange"
+                     : "er-tv-kpi--green";
+}
+
+<!-- Satır 1: KPI bar -->
+<div class="er-tv-kpi-bar">
+
+    <div class="er-tv-kpi-card er-tv-kpi--blue">
+        <div>
+            <div class="er-tv-kpi-label">GÖNDERİLEN</div>
+            <div class="er-tv-kpi-sublabel">OUTBOUND</div>
+        </div>
+        <div class="er-tv-kpi-value"><span data-countup="@Model.TotalSent">@Model.TotalSent.ToString("N0")</span></div>
+    </div>
+
+    <div class="er-tv-kpi-card er-tv-kpi--teal">
+        <div>
+            <div class="er-tv-kpi-label">ALINAN</div>
+            <div class="er-tv-kpi-sublabel">INBOUND</div>
+        </div>
+        <div class="er-tv-kpi-value"><span data-countup="@Model.TotalReceived">@Model.TotalReceived.ToString("N0")</span></div>
+    </div>
+
+    <div class="er-tv-kpi-card er-tv-kpi--purple">
+        <div>
+            <div class="er-tv-kpi-label">AKTİF KULLANICI</div>
+            <div class="er-tv-kpi-sublabel">ACTIVE USERS</div>
+        </div>
+        <div class="er-tv-kpi-value"><span data-countup="@Model.ActiveUsers">@Model.ActiveUsers.ToString("N0")</span></div>
+    </div>
+
+    <div class="er-tv-kpi-card er-tv-kpi--orange">
+        <div>
+            <div class="er-tv-kpi-label">DEPOLAMA</div>
+            <div class="er-tv-kpi-sublabel">STORAGE</div>
+        </div>
+        <div class="er-tv-kpi-value">
+            <span data-countup="@Model.StorageUsedGB.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)">@Model.StorageUsedGB.ToString("N1")</span><small>GB</small>
+        </div>
+    </div>
+
+    <div class="er-tv-kpi-card @alertClass">
+        <div>
+            <div class="er-tv-kpi-label">KOTA UYARISI</div>
+            <div class="er-tv-kpi-sublabel">QUOTA ALERTS</div>
+        </div>
+        <div class="er-tv-kpi-value"><span data-countup="@totalAlerts">@totalAlerts.ToString()</span></div>
+    </div>
+
+</div>
+
+<!-- Satır 2: Grafikler -->
+<div class="er-tv-charts">
+
+    <div class="er-tv-card">
+        <div class="er-tv-card-header">
+            <span class="er-tv-title">MAİL AKTİVİTESİ</span>
+            <span class="er-tv-subtitle">MAIL ACTIVITY</span>
+        </div>
+        <div style="flex:1;min-height:0;position:relative;">
+            <canvas id="chartTvActivity"></canvas>
+        </div>
+    </div>
+
+    <div class="er-tv-card">
+        <div class="er-tv-card-header">
+            <span class="er-tv-title">KOTA DAĞILIMI</span>
+            <span class="er-tv-subtitle">QUOTA STATUS</span>
+        </div>
+        <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;">
+            <div style="max-height:55%;aspect-ratio:1;"><canvas id="chartTvQuota"></canvas></div>
+            <div style="width:100%;font-size:.65rem;">
+                <div style="display:flex;justify-content:space-between;padding:.18rem 0;border-bottom:1px solid var(--er-border);">
+                    <span style="color:var(--er-text-3);">Normal</span>
+                    <span style="font-weight:700;color:#10b981;">@Model.QuotaUnderLimit</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:.18rem 0;border-bottom:1px solid var(--er-border);">
+                    <span style="color:var(--er-text-3);">Uyarı</span>
+                    <span style="font-weight:700;color:#f59e0b;">@Model.QuotaWarningIssued</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:.18rem 0;border-bottom:1px solid var(--er-border);">
+                    <span style="color:var(--er-text-3);">Gönderme Engeli</span>
+                    <span style="font-weight:700;color:#f97316;">@Model.QuotaSendProhibited</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:.18rem 0;">
+                    <span style="color:var(--er-text-3);">S/A Engeli</span>
+                    <span style="font-weight:700;color:#ef4444;">@Model.QuotaSendReceiveProhibited</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Satır 3: Bottom paneller -->
+<div class="er-tv-bottom">
+
+    <!-- Top Senders -->
+    <div class="er-tv-card">
+        <div class="er-tv-card-header">
+            <span class="er-tv-title">TOP GÖNDEREN</span>
+            <span class="er-tv-subtitle">TOP SENDERS</span>
+        </div>
+        <div class="er-tv-user-list">
+            @if (Model.TopSenders.Count == 0)
+            {
+                <div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--er-text-3);font-size:.65rem;">Veri yok</div>
+            }
+            else
+            {
+                @for (int i = 0; i < Model.TopSenders.Count; i++)
+                {
+                    var user = Model.TopSenders[i];
+                    <div class="er-tv-user-row">
+                        <span class="er-tv-user-rank">#@(i + 1)</span>
+                        <span class="er-tv-user-name">@user.DisplayName</span>
+                        <span class="er-tv-user-count">@user.SendCount.ToString("N0")</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Top Receivers -->
+    <div class="er-tv-card">
+        <div class="er-tv-card-header">
+            <span class="er-tv-title">TOP ALAN</span>
+            <span class="er-tv-subtitle">TOP RECEIVERS</span>
+        </div>
+        <div class="er-tv-user-list">
+            @if (Model.TopReceivers.Count == 0)
+            {
+                <div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--er-text-3);font-size:.65rem;">Veri yok</div>
+            }
+            else
+            {
+                @for (int i = 0; i < Model.TopReceivers.Count; i++)
+                {
+                    var recv = Model.TopReceivers[i];
+                    <div class="er-tv-user-row">
+                        <span class="er-tv-user-rank">#@(i + 1)</span>
+                        <span class="er-tv-user-name">@recv.DisplayName</span>
+                        <span class="er-tv-user-count">@recv.ReceiveCount.ToString("N0")</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Mailbox Sayıları -->
+    <div class="er-tv-card">
+        <div class="er-tv-card-header">
+            <span class="er-tv-title">MAİLBOX</span>
+            <span class="er-tv-subtitle">USER COUNTS</span>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around;">
+            <div class="er-tv-mb-row">
+                <span class="er-tv-mb-label">Toplam · Total</span>
+                <span class="er-tv-mb-val" style="color:var(--er-text);">@Model.TotalMailboxes</span>
+            </div>
+            <div class="er-tv-mb-row">
+                <span class="er-tv-mb-label">Aktif · Active</span>
+                <span class="er-tv-mb-val" style="color:var(--er-accent);">@Model.ActiveUsers</span>
+            </div>
+            <div class="er-tv-mb-row">
+                <span class="er-tv-mb-label">Normal</span>
+                <span class="er-tv-mb-val" style="color:#10b981;">@Model.QuotaUnderLimit</span>
+            </div>
+            <div class="er-tv-mb-row">
+                <span class="er-tv-mb-label">Uyarı · Warning</span>
+                <span class="er-tv-mb-val" style="color:#f59e0b;">@Model.QuotaWarningIssued</span>
+            </div>
+            <div class="er-tv-mb-row">
+                <span class="er-tv-mb-label">Gönderme Engeli</span>
+                <span class="er-tv-mb-val" style="color:#f97316;">@Model.QuotaSendProhibited</span>
+            </div>
+            <div class="er-tv-mb-row" style="border-bottom:none;">
+                <span class="er-tv-mb-label">S/A Engeli</span>
+                <span class="er-tv-mb-val" style="color:#ef4444;">@Model.QuotaSendReceiveProhibited</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Usage -->
+    <div class="er-tv-card">
+        <div class="er-tv-card-header">
+            <span class="er-tv-title">İSTEMCİ KULLANIMI</span>
+            <span class="er-tv-subtitle">CLIENT USAGE</span>
+        </div>
+        @if (Model.ClientUsage != null && Model.ClientUsage.HasData)
+        {
+            var maxCount = Model.ClientUsage.Rows.Max(r => r.UserCount);
+            <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around;">
+                @foreach (var row in Model.ClientUsage.Rows.Take(6))
+                {
+                    var pct = maxCount > 0 ? (double)row.UserCount / maxCount * 100 : 0;
+                    <div style="font-size:.65rem;min-width:0;">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:.12rem;">
+                            <span style="color:var(--er-text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@row.ClientName</span>
+                            <span style="font-weight:700;color:var(--er-accent);flex-shrink:0;margin-left:.3rem;">@row.UserCount</span>
+                        </div>
+                        <div style="background:var(--er-border);border-radius:2px;height:3px;">
+                            <div style="background:var(--er-accent);width:@(pct.ToString("F0", System.Globalization.CultureInfo.InvariantCulture))%;height:100%;border-radius:2px;"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--er-text-3);font-size:.65rem;">Veri yok</div>
+        }
+    </div>
+
+</div>
+
+<!-- Inline scripts -->
+<script>
+(function () {
+    function erCount(el) {
+        var raw = el.getAttribute('data-countup');
+        if (!raw) return;
+        var isFloat = raw.indexOf('.') !== -1;
+        var dec = isFloat ? (raw.split('.')[1] || '').length : 0;
+        var target = parseFloat(raw);
+        var dur = 700, t0 = performance.now();
+        (function tick(now) {
+            var p = Math.min((now - t0) / dur, 1);
+            var e = 1 - Math.pow(1 - p, 3);
+            el.textContent = isFloat
+                ? (target * e).toFixed(dec)
+                : Math.round(target * e).toLocaleString('tr-TR');
+            if (p < 1) requestAnimationFrame(tick);
+        })(t0);
+    }
+    document.querySelectorAll('[data-countup]').forEach(erCount);
+    var overlay = document.getElementById('loading-overlay');
+    if (overlay) {
+        document.querySelectorAll('a[data-loading="true"]').forEach(function (a) {
+            a.addEventListener('click', function () { overlay.classList.remove('d-none'); });
+        });
+    }
+})();
+</script>
+
+@if (Model.HasChartData)
+{
+    var actLabels = Model.ActivityRows.Select(r => r.Date).ToArray();
+    var actSent   = Model.ActivityRows.Select(r => r.Send).ToArray();
+    var actRecv   = Model.ActivityRows.Select(r => r.Receive).ToArray();
+    <script>
+    (function () {
+        var ctx = document.getElementById('chartTvActivity').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(actLabels)),
+                datasets: [
+                    { label: 'Gönderilen', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(actSent)),
+                      backgroundColor: 'rgba(59,130,246,.75)', borderRadius: 3, borderSkipped: false },
+                    { label: 'Alınan', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(actRecv)),
+                      backgroundColor: 'rgba(6,182,212,.65)', borderRadius: 3, borderSkipped: false }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { position: 'top', labels: { color: '#94a3b8', font: { size: 10 } } } },
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#64748b', maxTicksLimit: 10, font: { size: 9 } } },
+                    y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#64748b', font: { size: 9 } }, beginAtZero: true }
+                }
+            }
+        });
+        new Chart(document.getElementById('chartTvQuota'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Normal', 'Uyarı', 'Gönderme Engeli', 'S/A Engeli'],
+                datasets: [{ data: [@Model.QuotaUnderLimit, @Model.QuotaWarningIssued, @Model.QuotaSendProhibited, @Model.QuotaSendReceiveProhibited],
+                    backgroundColor: ['#10b981','#f59e0b','#f97316','#ef4444'],
+                    borderColor: 'var(--er-tv-surface)', borderWidth: 3, hoverOffset: 4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '70%',
+                plugins: { legend: { display: false } } }
+        });
+    })();
+    </script>
+}

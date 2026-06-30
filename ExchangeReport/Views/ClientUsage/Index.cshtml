@@ -1,0 +1,112 @@
+@using ExchangeReport.Models.ViewModels
+@model ClientUsageViewModel
+
+@{
+    ViewData["Title"] = "İstemci Kullanımı";
+}
+
+<div class="er-page-header">
+    <h1 class="er-page-title">İstemci Kullanımı</h1>
+    @if (Model.HasData)
+    {
+        <button class="er-btn-export" onclick="exportTableToCsv('tbl-clients','istemci-kullanimi')">
+            <i class="bi bi-download"></i>CSV İndir
+        </button>
+    }
+</div>
+
+@await Html.PartialAsync("_PeriodSelector", Model.Period)
+
+@if (!Model.HasData)
+{
+    <div class="er-card">
+        <div class="er-empty">
+            <div class="er-empty-icon"><i class="bi bi-envelope-x"></i></div>
+            <p>Bu dönem için veri bulunamadı.</p>
+            <p class="er-empty-hint">Farklı bir periyot seçebilirsiniz.</p>
+            <a href="?period=d7" class="er-period-btn" data-loading="true">7 Gün'e Geç</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="er-card">
+                <div class="er-card-header">
+                    <span class="er-card-title">İstemci Dağılımı</span>
+                </div>
+                <div class="er-card-body">
+                    <div class="er-chart-wrap">
+                        <canvas id="chartClients"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="er-card">
+                <div class="er-card-header">
+                    <span class="er-card-title">Sıralama</span>
+                </div>
+                <div class="table-scroll">
+                    <table class="er-table" id="tbl-clients">
+                        <thead>
+                            <tr>
+                                <th>İstemci</th>
+                                <th class="num">Kullanıcı</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Rows)
+                            {
+                                <tr>
+                                    <td>@row.ClientName</td>
+                                    <td class="num">@row.UserCount.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+@if (Model.HasData)
+{
+    var labels = Model.Rows.Select(r => r.ClientName).ToArray();
+    var data   = Model.Rows.Select(r => r.UserCount).ToArray();
+    <text>
+    new Chart(document.getElementById('chartClients'), {
+        type: 'bar',
+        data: {
+            labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+            datasets: [{
+                label: 'Kullanıcı Sayısı',
+                data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(data)),
+                backgroundColor: [
+                    'rgba(59,130,246,.7)','rgba(6,182,212,.7)','rgba(139,92,246,.7)',
+                    'rgba(16,185,129,.7)','rgba(249,115,22,.7)','rgba(245,158,11,.7)',
+                    'rgba(239,68,68,.7)','rgba(59,130,246,.5)','rgba(6,182,212,.5)'
+                ],
+                borderColor: 'transparent',
+                borderRadius: 4,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,.04)' } },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+    </text>
+}
+</script>
+}

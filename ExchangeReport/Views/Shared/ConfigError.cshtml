@@ -1,0 +1,53 @@
+@model string
+
+@{
+    ViewData["Title"] = "Yapılandırma Gerekli";
+}
+
+<div class="er-page-header">
+    <h1 class="er-page-title">Yapılandırma Gerekli</h1>
+</div>
+
+<div class="er-config-alert">
+    <div class="er-config-alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+    <div>
+        <div class="er-config-alert-title">Azure AD yapılandırması eksik</div>
+        <div class="er-config-alert-body">@Model</div>
+    </div>
+</div>
+
+<div class="er-config-card">
+    <div class="er-config-card-header">Kurulum Adımları</div>
+    <div class="er-config-card-body">
+        <ol class="er-config-steps">
+            <li>
+                <strong>App Registration oluşturun</strong> —
+                Azure Portal → Azure Active Directory → App Registrations → New registration
+            </li>
+            <li>
+                <strong>API İzni ekleyin</strong> — API permissions → Add permission →
+                Microsoft Graph → Application permissions → <code>Reports.Read.All</code> →
+                <strong>Grant admin consent</strong>
+            </li>
+            <li>
+                <strong>Client Secret oluşturun</strong> — Certificates &amp; secrets → New client secret
+            </li>
+            <li>
+                <strong>appsettings.json dosyasını doldurun:</strong>
+            </li>
+        </ol>
+
+        <div class="er-code-block">{
+  "AzureAd": {
+    "TenantId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "ClientId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "ClientSecret": "gizli-deger-buraya"
+  }
+}</div>
+
+        <p style="font-size:.78rem;color:var(--er-text-3);margin-top:1rem;margin-bottom:0;">
+            <i class="bi bi-file-text me-1"></i>
+            Detaylı kurulum kılavuzu: <code style="color:var(--er-teal);">docs/azure-ad-setup.md</code>
+        </p>
+    </div>
+</div>

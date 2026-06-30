@@ -1,0 +1,178 @@
+@using ExchangeReport.Models.ViewModels
+@model QuotaStatusViewModel
+
+@{
+    ViewData["Title"] = "Kota Durumu";
+}
+
+<div class="er-page-header">
+    <h1 class="er-page-title">Kota Durumu</h1>
+    @if (Model.HasData)
+    {
+        <button class="er-btn-export" onclick="exportTableToCsv('tbl-quota','kota-durumu')">
+            <i class="bi bi-download"></i>CSV İndir
+        </button>
+    }
+</div>
+
+@await Html.PartialAsync("_PeriodSelector", Model.Period)
+
+@if (!Model.HasData)
+{
+    <div class="er-card">
+        <div class="er-empty">
+            <div class="er-empty-icon"><i class="bi bi-envelope-x"></i></div>
+            <p>Bu dönem için veri bulunamadı.</p>
+            <p class="er-empty-hint">Farklı bir periyot seçebilirsiniz.</p>
+            <a href="?period=d7" class="er-period-btn" data-loading="true">7 Gün'e Geç</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="er-card h-100">
+                <div class="er-card-header">
+                    <span class="er-card-title">Dağılım</span>
+                </div>
+                <div class="er-card-body d-flex align-items-center justify-content-center">
+                    <div style="max-width:260px;width:100%;">
+                        <canvas id="chartQuota"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="er-card h-100">
+                <div class="er-card-header">
+                    <span class="er-card-title">Özet</span>
+                </div>
+                <div class="table-scroll">
+                    <table class="er-table" id="tbl-quota">
+                        <thead>
+                            <tr>
+                                <th>Durum</th>
+                                <th class="num">Mailbox Sayısı</th>
+                                <th class="num">%</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="er-badge er-badge--green">Normal (Limit Altı)</span></td>
+                                <td class="num">@Model.UnderLimit.ToString("N0")</td>
+                                <td class="num">@(Model.Total > 0 ? $"{Model.UnderLimit * 100.0 / Model.Total:F1}%" : "-")</td>
+                            </tr>
+                            <tr>
+                                <td><span class="er-badge er-badge--yellow">Uyarı Verildi</span></td>
+                                <td class="num">@Model.WarningIssued.ToString("N0")</td>
+                                <td class="num">@(Model.Total > 0 ? $"{Model.WarningIssued * 100.0 / Model.Total:F1}%" : "-")</td>
+                            </tr>
+                            <tr>
+                                <td><span class="er-badge er-badge--orange">Gönderme Engeli</span></td>
+                                <td class="num">@Model.SendProhibited.ToString("N0")</td>
+                                <td class="num">@(Model.Total > 0 ? $"{Model.SendProhibited * 100.0 / Model.Total:F1}%" : "-")</td>
+                            </tr>
+                            <tr>
+                                <td><span class="er-badge er-badge--red">Gönderme/Alma Engeli</span></td>
+                                <td class="num">@Model.SendReceiveProhibited.ToString("N0")</td>
+                                <td class="num">@(Model.Total > 0 ? $"{Model.SendReceiveProhibited * 100.0 / Model.Total:F1}%" : "-")</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>Toplam</td>
+                                <td class="num">@Model.Total.ToString("N0")</td>
+                                <td class="num">100%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.HasAtRiskMailboxes)
+    {
+        <div class="er-card mt-3">
+            <div class="er-card-header">
+                <span class="er-card-title">
+                    <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>
+                    Risk Altındaki Mailbox'lar
+                    <span class="badge bg-danger ms-2">@Model.AtRiskMailboxes.Count</span>
+                </span>
+                <button class="er-btn-export" onclick="exportTableToCsv('tbl-atrisk','risk-mailboxlar')">
+                    <i class="bi bi-download"></i>CSV İndir
+                </button>
+            </div>
+            <div class="table-scroll">
+                <table class="er-table" id="tbl-atrisk">
+                    <thead>
+                        <tr>
+                            <th>Kullanıcı</th>
+                            <th>E-posta</th>
+                            <th>Durum</th>
+                            <th class="num">Kullanılan (GB)</th>
+                            <th class="num">Kota (GB)</th>
+                            <th class="num">Doluluk %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.AtRiskMailboxes)
+                        {
+                            var pct = m.UsagePercent;
+                            var barColor = pct >= 100 ? "#ef4444" : pct >= 90 ? "#f97316" : "#f59e0b";
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold" style="white-space:nowrap;">@m.DisplayName</div>
+                                </td>
+                                <td>
+                                    <span style="font-size:.8rem;opacity:.7;">@m.UserPrincipalName</span>
+                                </td>
+                                <td><span class="er-badge @m.StatusCss">@m.Status</span></td>
+                                <td class="num">@m.StorageUsedGB.ToString("F2")</td>
+                                <td class="num">@m.ProhibitSendReceiveQuotaGB.ToString("F2")</td>
+                                <td class="num" style="min-width:120px;">
+                                    <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;">
+                                        <div style="flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:3px;min-width:60px;">
+                                            <div style="height:100%;border-radius:3px;background:@barColor;width:@(Math.Min(pct,100).ToString("F0", System.Globalization.CultureInfo.InvariantCulture))%;transition:width .3s;"></div>
+                                        </div>
+                                        <span style="font-size:.8rem;min-width:38px;text-align:right;">@pct.ToString("F1")%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+@section Scripts {
+<script>
+@if (Model.HasData)
+{
+    <text>
+    new Chart(document.getElementById('chartQuota'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Normal', 'Uyarı', 'Gönderme Engeli', 'Gönderme/Alma Engeli'],
+            datasets: [{
+                data: [@Model.UnderLimit, @Model.WarningIssued, @Model.SendProhibited, @Model.SendReceiveProhibited],
+                backgroundColor: ['#10b981', '#f59e0b', '#f97316', '#ef4444'],
+                borderColor: '#0f2040',
+                borderWidth: 3,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '68%',
+            plugins: { legend: { position: 'bottom', labels: { padding: 14 } } }
+        }
+    });
+    </text>
+}
+</script>
+}

@@ -1,0 +1,110 @@
+@using ExchangeReport.Models.ViewModels
+@model MailboxStorageViewModel
+
+@{
+    ViewData["Title"] = "Mailbox Depolama";
+}
+
+<div class="er-page-header">
+    <h1 class="er-page-title">Mailbox Depolama</h1>
+    @if (Model.HasData)
+    {
+        <button class="er-btn-export" onclick="exportTableToCsv('tbl-storage','mailbox-depolama')">
+            <i class="bi bi-download"></i>CSV İndir
+        </button>
+    }
+</div>
+
+@await Html.PartialAsync("_PeriodSelector", Model.Period)
+
+@if (!Model.HasData)
+{
+    <div class="er-card">
+        <div class="er-empty">
+            <div class="er-empty-icon"><i class="bi bi-envelope-x"></i></div>
+            <p>Bu dönem için veri bulunamadı.</p>
+            <p class="er-empty-hint">Farklı bir periyot seçebilirsiniz.</p>
+            <a href="?period=d7" class="er-period-btn" data-loading="true">7 Gün'e Geç</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-auto">
+            <div class="er-stat er-stat--orange">
+                <div class="er-stat-top">
+                    <div class="er-stat-label">Anlık Kullanım</div>
+                    <div class="er-stat-icon"><i class="bi bi-hdd-fill"></i></div>
+                </div>
+                <div class="er-stat-value">@Model.CurrentStorageGB.ToString("N1") <small>GB</small></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="er-card mb-3">
+        <div class="er-card-header">
+            <span class="er-card-title">Depolama Trendi</span>
+        </div>
+        <div class="er-card-body">
+            <div class="er-chart-wrap">
+                <canvas id="chartStorage"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="er-card">
+        <div class="er-card-header">
+            <span class="er-card-title">Detay Tablosu</span>
+        </div>
+        <div class="table-scroll">
+            <table class="er-table" id="tbl-storage">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th class="num">Kullanılan (GB)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td>@row.Date</td>
+                            <td class="num">@row.StorageUsedGB.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+@if (Model.HasData)
+{
+    var labels = Model.Rows.Select(r => r.Date).ToArray();
+    var data   = Model.Rows.Select(r => r.StorageUsedGB).ToArray();
+    <text>
+    new Chart(document.getElementById('chartStorage'), {
+        type: 'line',
+        data: {
+            labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+            datasets: [{
+                label: 'Kullanılan Alan (GB)',
+                data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(data)),
+                borderColor: '#f97316',
+                backgroundColor: 'rgba(249,115,22,.1)',
+                tension: 0.4, fill: true, pointRadius: 3, pointHoverRadius: 5
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' } },
+            scales: { x: { grid: { color: 'rgba(255,255,255,.04)' } }, y: { grid: { color: 'rgba(255,255,255,.04)' } } }
+        }
+    });
+    </text>
+}
+</script>
+}

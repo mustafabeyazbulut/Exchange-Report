@@ -1,0 +1,61 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+}
+
+<div class="er-sidebar-header">
+    <a href="/" class="er-sidebar-brand">
+        <span class="er-brand-icon"><i class="bi bi-bar-chart-fill"></i></span>
+        <span>Exchange<strong>Rapor</strong></span>
+    </a>
+    <button type="button" class="er-sidebar-close" data-bs-dismiss="offcanvas" aria-label="Kapat">
+        <i class="bi bi-x-lg"></i>
+    </button>
+</div>
+
+<nav class="er-sidebar-nav">
+    <a href="/" class="er-nav-link @(currentController == "Home" ? "active" : "")" data-loading="true">
+        <span class="er-nav-icon"><i class="bi bi-speedometer2"></i></span>
+        <span>Dashboard</span>
+    </a>
+
+    <div class="er-nav-section">Mail Trafiği</div>
+
+    <a href="/MailActivity" class="er-nav-link @(currentController == "MailActivity" ? "active" : "")" data-loading="true">
+        <span class="er-nav-icon"><i class="bi bi-envelope"></i></span>
+        <span>Mail Aktivitesi</span>
+    </a>
+    <a href="/ActiveUsers" class="er-nav-link @(currentController == "ActiveUsers" ? "active" : "")" data-loading="true">
+        <span class="er-nav-icon"><i class="bi bi-people"></i></span>
+        <span>Aktif Kullanıcılar</span>
+    </a>
+    <a href="/MailboxCount" class="er-nav-link @(currentController == "MailboxCount" ? "active" : "")" data-loading="true">
+        <span class="er-nav-icon"><i class="bi bi-graph-up"></i></span>
+        <span>Mailbox Sayısı</span>
+    </a>
+
+    <div class="er-nav-section">Depolama</div>
+
+    <a href="/MailboxStorage" class="er-nav-link @(currentController == "MailboxStorage" ? "active" : "")" data-loading="true">
+        <span class="er-nav-icon"><i class="bi bi-hdd"></i></span>
+        <span>Mailbox Depolama</span>
+    </a>
+    <a href="/QuotaStatus" class="er-nav-link @(currentController == "QuotaStatus" ? "active" : "")" data-loading="true">
+        <span class="er-nav-icon"><i class="bi bi-exclamation-triangle"></i></span>
+        <span>Kota Durumu</span>
+    </a>
+
+    <div class="er-nav-section">İstemciler</div>
+
+    <a href="/ClientUsage" class="er-nav-link @(currentController == "ClientUsage" ? "active" : "")" data-loading="true">
+        <span class="er-nav-icon"><i class="bi bi-phone"></i></span>
+        <span>İstemci Kullanımı</span>
+    </a>
+    <a href="/OutlookVersions" class="er-nav-link @(currentController == "OutlookVersions" ? "active" : "")" data-loading="true">
+        <span class="er-nav-icon"><i class="bi bi-microsoft"></i></span>
+        <span>Outlook Sürümleri</span>
+    </a>
+</nav>
+
+<div class="er-sidebar-footer">
+    <span class="er-sidebar-footer-text">Microsoft Graph API</span>
+</div>

@@ -1,0 +1,100 @@
+@using ExchangeReport.Models.ViewModels
+@model MailboxCountViewModel
+
+@{
+    ViewData["Title"] = "Mailbox Sayısı Trendi";
+}
+
+<div class="er-page-header">
+    <h1 class="er-page-title">Mailbox Sayısı Trendi</h1>
+    @if (Model.HasData)
+    {
+        <button class="er-btn-export" onclick="exportTableToCsv('tbl-mbcount','mailbox-sayisi')">
+            <i class="bi bi-download"></i>CSV İndir
+        </button>
+    }
+</div>
+
+@await Html.PartialAsync("_PeriodSelector", Model.Period)
+
+@if (!Model.HasData)
+{
+    <div class="er-card">
+        <div class="er-empty">
+            <div class="er-empty-icon"><i class="bi bi-envelope-x"></i></div>
+            <p>Bu dönem için veri bulunamadı.</p>
+            <p class="er-empty-hint">Farklı bir periyot seçebilirsiniz.</p>
+            <a href="?period=d7" class="er-period-btn" data-loading="true">7 Gün'e Geç</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="er-card mb-3">
+        <div class="er-card-header">
+            <span class="er-card-title">Toplam / Aktif Mailbox</span>
+        </div>
+        <div class="er-card-body">
+            <div class="er-chart-wrap">
+                <canvas id="chartMbCount"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="er-card">
+        <div class="er-card-header">
+            <span class="er-card-title">Detay Tablosu</span>
+        </div>
+        <div class="table-scroll">
+            <table class="er-table" id="tbl-mbcount">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th class="num">Toplam</th>
+                        <th class="num">Aktif</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td>@row.Date</td>
+                            <td class="num">@row.Total</td>
+                            <td class="num">@row.Active</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+@if (Model.HasData)
+{
+    var labels = Model.Rows.Select(r => r.Date).ToArray();
+    var total  = Model.Rows.Select(r => r.Total).ToArray();
+    var active = Model.Rows.Select(r => r.Active).ToArray();
+    <text>
+    new Chart(document.getElementById('chartMbCount'), {
+        type: 'line',
+        data: {
+            labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+            datasets: [
+                { label: 'Toplam Mailbox', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(total)),
+                  borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.08)', tension: 0.4, fill: true, pointRadius: 3, pointHoverRadius: 5 },
+                { label: 'Aktif Mailbox',  data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(active)),
+                  borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.08)', tension: 0.4, fill: true, pointRadius: 3, pointHoverRadius: 5 },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' } },
+            scales: { x: { grid: { color: 'rgba(255,255,255,.04)' } }, y: { grid: { color: 'rgba(255,255,255,.04)' } } }
+        }
+    });
+    </text>
+}
+</script>
+}

@@ -1,0 +1,27 @@
+@using ExchangeReport.Models
+@model ReportPeriod
+
+@{
+    var periods = new[]
+    {
+        (ReportPeriod.Daily, "Bugün"),
+        (ReportPeriod.D7,    "7 Gün"),
+        (ReportPeriod.D30,   "30 Gün"),
+        (ReportPeriod.D90,   "90 Gün"),
+        (ReportPeriod.D180,  "180 Gün"),
+    };
+    var actionName     = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var controllerName = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+}
+
+<div class="er-period-bar mb-4">
+    <span class="er-period-label">Periyot</span>
+    <div class="er-period-btns">
+        @foreach (var (period, label) in periods)
+        {
+            <a href="@Url.Action(actionName, controllerName, new { period = period.ToString().ToLower() })"
+               class="er-period-btn @(Model == period ? "active" : "")"
+               data-loading="true">@label</a>
+        }
+    </div>
+</div>

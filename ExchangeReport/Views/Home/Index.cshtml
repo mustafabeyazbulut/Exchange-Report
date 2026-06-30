@@ -1,0 +1,97 @@
+@using ExchangeReport.Models
+
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewBag.TvMode    = true;
+    var periodStr = ViewBag.Period as string ?? "daily";
+    var period    = ReportPeriodExtensions.Parse(periodStr);
+
+    var tvLabel = period switch
+    {
+        ReportPeriod.Daily => "BUGÜN · TODAY",
+        ReportPeriod.D7    => "SON 7 GÜN · LAST 7D",
+        ReportPeriod.D30   => "SON 30 GÜN · LAST 30D",
+        ReportPeriod.D90   => "SON 90 GÜN · LAST 90D",
+        ReportPeriod.D180  => "SON 180 GÜN · LAST 180D",
+        _                  => "SON 7 GÜN · LAST 7D"
+    };
+}
+
+@section TopbarCenter {
+    <div class="er-topbar-tv-label">@tvLabel</div>
+}
+
+@section TopbarRight {
+    @{
+        var periods = new[]
+        {
+            (ReportPeriod.Daily, "Bugün"),
+            (ReportPeriod.D7,    "7 Gün"),
+            (ReportPeriod.D30,   "30 Gün"),
+            (ReportPeriod.D90,   "90 Gün"),
+            (ReportPeriod.D180,  "180 Gün"),
+        };
+    }
+    <div class="er-period-bar er-period-bar--topbar mb-0">
+        <div class="er-period-btns">
+            @foreach (var (p, label) in periods)
+            {
+                <a href="@Url.Action("Index", "Home", new { period = p.ToString().ToLower() })"
+                   class="er-period-btn @(period == p ? "active" : "")"
+                   data-loading="true">@label</a>
+            }
+        </div>
+    </div>
+}
+
+<!-- TV wrapper: AJAX ile dolacak -->
+<div id="dash-content" class="er-tv-wrapper">
+    <!-- Skeleton satır 1: KPI bar -->
+    <div class="er-tv-kpi-bar">
+        @for (int i = 0; i < 5; i++) {
+        <div class="er-tv-kpi-card er-tv-kpi--blue">
+            <div class="skeleton" style="width:55%;height:9px;border-radius:3px;"></div>
+            <div class="skeleton" style="width:60%;height:24px;border-radius:4px;margin:.25rem 0;"></div>
+            <div class="skeleton" style="width:40%;height:8px;border-radius:3px;"></div>
+        </div>
+        }
+    </div>
+    <!-- Skeleton satır 2: charts -->
+    <div class="er-tv-charts">
+        <div class="er-tv-card"><div class="skeleton" style="flex:1;border-radius:6px;"></div></div>
+        <div class="er-tv-card"><div class="skeleton" style="flex:1;border-radius:6px;"></div></div>
+    </div>
+    <!-- Skeleton satır 3: bottom -->
+    <div class="er-tv-bottom">
+        @for (int i = 0; i < 4; i++) {
+        <div class="er-tv-card"><div class="skeleton" style="flex:1;border-radius:6px;"></div></div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var period = '@Html.Raw(periodStr)';
+    fetch('/Home/Data?period=' + encodeURIComponent(period))
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+            var container = document.getElementById('dash-content');
+            container.innerHTML = html;
+            container.querySelectorAll('script').forEach(function (old) {
+                var s = document.createElement('script');
+                old.getAttributeNames().forEach(function (n) { s.setAttribute(n, old.getAttribute(n)); });
+                s.textContent = old.textContent;
+                old.parentNode.replaceChild(s, old);
+            });
+        })
+        .catch(function (err) {
+            document.getElementById('dash-content').innerHTML =
+                "<div class='er-tv-card'><div class='er-empty'>" +
+                "<div class='er-empty-icon'><i class='bi bi-wifi-off'></i></div>" +
+                "<p style='color:var(--er-yellow);font-weight:700;'>Bağlantı Hatası</p>" +
+                "<p class='er-empty-hint'>" + err.message + "</p></div></div>";
+        });
+})();
+</script>
+}

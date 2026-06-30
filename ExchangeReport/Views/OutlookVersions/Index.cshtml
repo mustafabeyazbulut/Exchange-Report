@@ -1,0 +1,108 @@
+@using ExchangeReport.Models.ViewModels
+@model OutlookVersionsViewModel
+
+@{
+    ViewData["Title"] = "Outlook Sürümleri";
+}
+
+<div class="er-page-header">
+    <h1 class="er-page-title">Outlook Sürümleri</h1>
+    @if (Model.HasData)
+    {
+        <button class="er-btn-export" onclick="exportTableToCsv('tbl-versions','outlook-surumleri')">
+            <i class="bi bi-download"></i>CSV İndir
+        </button>
+    }
+</div>
+
+@await Html.PartialAsync("_PeriodSelector", Model.Period)
+
+@if (!Model.HasData)
+{
+    <div class="er-card">
+        <div class="er-empty">
+            <div class="er-empty-icon"><i class="bi bi-envelope-x"></i></div>
+            <p>Bu dönem için veri bulunamadı.</p>
+            <p class="er-empty-hint">Farklı bir periyot seçebilirsiniz.</p>
+            <a href="?period=d7" class="er-period-btn" data-loading="true">7 Gün'e Geç</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="er-card">
+                <div class="er-card-header">
+                    <span class="er-card-title">Sürüm Dağılımı</span>
+                </div>
+                <div class="er-card-body">
+                    <div class="er-chart-wrap">
+                        <canvas id="chartVersions"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="er-card">
+                <div class="er-card-header">
+                    <span class="er-card-title">Sürümler</span>
+                </div>
+                <div class="table-scroll">
+                    <table class="er-table" id="tbl-versions">
+                        <thead>
+                            <tr>
+                                <th>Sürüm</th>
+                                <th class="num">Kullanıcı</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Rows)
+                            {
+                                <tr>
+                                    <td>@row.Version</td>
+                                    <td class="num">@row.UserCount.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+@if (Model.HasData)
+{
+    var labels = Model.Rows.Select(r => r.Version).ToArray();
+    var data   = Model.Rows.Select(r => r.UserCount).ToArray();
+    <text>
+    new Chart(document.getElementById('chartVersions'), {
+        type: 'bar',
+        data: {
+            labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+            datasets: [{
+                label: 'Kullanıcı Sayısı',
+                data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(data)),
+                backgroundColor: 'rgba(139,92,246,.7)',
+                borderColor: 'transparent',
+                borderRadius: 4,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,.04)' } },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+    </text>
+}
+</script>
+}
